@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>鲜刻时光 (Fresh Keeper) - 智能食材与冰箱管家</title>
+<style>
+/* ==========================================================================
+   1. CSS Variables & Theme (CSS 变量与主题体系)
+   ========================================================================== */
+:root {
+  --c-avocado: #8BA870;           
+  --c-avocado-light: #E8F0E1;     
+  --c-avocado-hover: #75915A;     
+  --c-cream: #FCFAF5;             
+  --c-wood: #D4B595;              
+  --c-wood-dark: #A67C52;         
+  --c-warning: #EFA76B;           
+  
+  --text-main: #4A4A4A;           
+  --text-muted: #8CA090;          
+  --text-light: #FFFFFF;
+  
+  --bg-glass: rgba(252, 250, 245, 0.85); 
+  --radius-sm: 16px;
+  --radius-lg: 32px;
+  --shadow-soft: 0 16px 40px rgba(139, 168, 112, 0.12); 
+  --shadow-hover: 0 20px 50px rgba(139, 168, 112, 0.25);
+  
+  --transition: 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --max-width: 1200px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; font-size: 16px; }
+body {
+  font-family: 'PingFang SC', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  background-color: var(--c-cream);
+  color: var(--text-main);
+  line-height: 1.6;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+a { text-decoration: none; color: inherit; }
+img { display: block; max-width: 100%; height: auto; }
+ul { list-style: none; }
+
+/* ==========================================================================
+   2. Typography & Utilities (排版与工具类)
+   ========================================================================== */
+.container { max-width: var(--max-width); margin: 0 auto; padding: 0 5%; }
+.section { padding: 120px 0; position: relative; z-index: 10; }
+.text-center { text-align: center; }
+
+.section-title { font-size: clamp(2rem, 4vw, 2.8rem); font-weight: 700; color: var(--text-main); margin-bottom: 20px; }
+.section-subtitle { font-size: 1.1rem; color: var(--text-muted); max-width: 600px; margin: 0 auto 30px; line-height: 1.8; }
+
+/* ==========================================================================
+   3. Navbar (导航栏)
+   ========================================================================== */
+.navbar {
+  position: fixed; top: 0; left: 0; width: 100%; height: 76px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 5%; z-index: 1000; transition: var(--transition);
+  border-bottom: 1px solid transparent;
+}
+.navbar.scrolled {
+  background: var(--bg-glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(139, 168, 112, 0.1); box-shadow: 0 4px 20px rgba(0,0,0,0.02);
+}
+.nav-brand { display: flex; align-items: center; gap: 12px; font-size: 1.4rem; font-weight: 700; color: var(--c-avocado); }
+.nav-links { display: flex; gap: 40px; }
+.nav-links a { font-size: 1rem; font-weight: 500; color: var(--text-main); transition: var(--transition); position: relative; }
+.nav-links a:hover { color: var(--c-avocado); }
+.nav-links a::after {
+  content: ''; position: absolute; bottom: -6px; left: 50%;
+  width: 0; height: 3px; background: var(--c-avocado);
+  transition: var(--transition); border-radius: 4px; transform: translateX(-50%);
+}
+.nav-links a:hover::after { width: 100%; }
+
+.hamburger { display: none; flex-direction: column; gap: 6px; background: none; border: none; cursor: pointer; }
+.hamburger span { display: block; width: 28px; height: 3px; border-radius: 3px; background: var(--c-avocado); transition: 0.3s; }
+
+/* ==========================================================================
+   4. Hero Section (首屏区域)
+   ========================================================================== */
+.hero { position: relative; min-height: 95vh; display: flex; align-items: center; justify-content: center; overflow: hidden; padding-top: 76px; }
+.hero-bg { position: absolute; inset: 0; z-index: 0; background: url('https://images.unsplash.com/photo-1556910103-1c02745a872f?q=80&w=1920&auto=format&fit=crop') center/cover no-repeat; }
+.hero-overlay { position: absolute; inset: 0; z-index: 1; background: linear-gradient(135deg, rgba(252,250,245,0.95) 0%, rgba(252,250,245,0.6) 100%); }
+.hero-content { position: relative; z-index: 2; text-align: center; max-width: 800px; padding: 0 24px; }
+.hero-kicker { display: inline-block; padding: 8px 20px; background: var(--c-avocado-light); color: var(--c-avocado-hover); border-radius: 30px; font-size: 0.9rem; font-weight: 600; letter-spacing: 0.05em; margin-bottom: 24px; }
+.hero-title { font-size: clamp(3rem, 6vw, 4.5rem); font-weight: 800; color: var(--text-main); line-height: 1.2; margin-bottom: 24px; }
+.hero-title span { color: var(--c-avocado); }
+.hero-desc { font-size: 1.2rem; color: var(--text-muted); margin-bottom: 48px; }
+.hero-actions { display: flex; gap: 24px; justify-content: center; }
+
+.btn { padding: 16px 36px; font-size: 1.05rem; font-weight: 600; border-radius: 30px; cursor: pointer; transition: var(--transition); display: inline-flex; align-items: center; gap: 10px; border: none; }
+.btn-primary { background: var(--c-avocado); color: var(--text-light); box-shadow: 0 10px 24px rgba(139, 168, 112, 0.3); }
+.btn-primary:hover { background: var(--c-avocado-hover); transform: translateY(-4px); box-shadow: 0 15px 30px rgba(139, 168, 112, 0.4); }
+.btn-secondary { background: var(--text-light); color: var(--text-main); box-shadow: 0 10px 24px rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.05); }
+.btn-secondary:hover { color: var(--c-avocado); transform: translateY(-4px); box-shadow: 0 15px 30px rgba(0,0,0,0.08); }
+
+/* ==========================================================================
+   5. Interactive Canvas & AI Panel (核心交互区)
+   ========================================================================== */
+/* 显眼的自定义食材输入面板 - 放在画面正中央最吸引眼球的位置 */
+.custom-input-panel {
+  display: flex; align-items: center; gap: 12px;
+  background: #FFFFFF; padding: 12px 16px 12px 24px;
+  border-radius: 50px; box-shadow: 0 15px 35px rgba(139,168,112,0.2);
+  border: 2px solid var(--c-avocado);
+  max-width: 600px; margin: 0 auto 40px;
+  transition: box-shadow 0.3s, transform 0.3s;
+}
+.custom-input-panel:focus-within {
+  box-shadow: 0 20px 45px rgba(139,168,112,0.3);
+  transform: translateY(-2px);
+}
+.custom-input-panel span { font-size: 1.4rem; }
+.custom-input-panel input {
+  flex: 1; border: none; outline: none; font-size: 1.1rem;
+  color: var(--text-main); background: transparent; font-weight: 500;
+}
+.custom-input-panel input::placeholder { color: #A0B8A6; font-weight: 400; }
+.custom-input-panel .btn-add {
+  background: var(--c-avocado); color: #fff; border: none;
+  border-radius: 30px; padding: 14px 32px; font-weight: 600; font-size: 1.05rem;
+  cursor: pointer; transition: transform 0.2s, background 0.3s; white-space: nowrap;
+}
+.custom-input-panel .btn-add:hover { background: var(--c-avocado-hover); transform: scale(1.05); }
+
+.canvas-wrapper {
+  position: relative; width: 100%; height: 600px;
+  background: var(--text-light); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft); overflow: hidden;
+  border: 1px solid rgba(139,168,112,0.1);
+}
+#fridgeCanvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+#fridgeCanvas:active { cursor: grabbing; }
+
+/* 居中提示语 */
+.canvas-hint {
+  position: absolute; top: 30px; left: 50%; transform: translateX(-50%);
+  background: rgba(255,255,255,0.9); padding: 12px 24px;
+  border-radius: 30px; font-weight: 500; color: var(--text-muted);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.06); pointer-events: none;
+  display: flex; align-items: center; gap: 8px;
+}
+
+/* AI Action Panel at the bottom of canvas */
+.ai-panel {
+  position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+  background: rgba(252,250,245,0.95); backdrop-filter: blur(10px);
+  padding: 16px 24px; border-radius: 30px; display: flex; align-items: center; gap: 20px;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.1); border: 1px solid rgba(139,168,112,0.2);
+  transition: var(--transition); opacity: 0; pointer-events: none; transform: translate(-50%, 20px);
+}
+.ai-panel.active { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+.ai-selected-text { font-weight: 600; color: var(--c-avocado); font-size: 1.05rem; }
+
+/* Dynamic Recipe Modal */
+.recipe-modal {
+  position: absolute; inset: 0; background: rgba(252,250,245,0.85);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity 0.4s; z-index: 10;
+}
+.recipe-modal.active { opacity: 1; pointer-events: auto; }
+.recipe-card {
+  background: #fff; padding: 40px; border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-hover); transform: translateY(20px) scale(0.95);
+  transition: 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  max-width: 500px; width: 90%; max-height: 80%; overflow-y: auto;
+  display: flex; flex-direction: column; align-items: center;
+}
+.recipe-modal.active .recipe-card { transform: translateY(0) scale(1); }
+.recipe-icon { font-size: 3.5rem; margin-bottom: 16px; }
+.recipe-title { font-size: 1.6rem; color: var(--c-avocado); margin-bottom: 16px; font-weight: 700; text-align: center;}
+.recipe-content { color: var(--text-main); margin-bottom: 30px; line-height: 1.8; text-align: left; width: 100%; white-space: pre-wrap; }
+
+/* Loader */
+.loader { display: none; border: 4px solid var(--c-avocado-light); border-top: 4px solid var(--c-avocado); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 20px; }
+@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+/* ==========================================================================
+   6. Feature Cards (核心功能卡片)
+   ========================================================================== */
+.features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.feature-card { background: var(--text-light); padding: 48px 32px; border-radius: var(--radius-lg); box-shadow: var(--shadow-soft); transition: var(--transition); position: relative; overflow: hidden; border: 2px solid transparent; }
+.feature-card:hover { transform: translateY(-10px); border-color: var(--c-avocado-light); box-shadow: var(--shadow-hover); }
+.feature-icon { width: 64px; height: 64px; border-radius: 20px; background: var(--c-avocado-light); color: var(--c-avocado); display: flex; align-items: center; justify-content: center; margin-bottom: 24px; transition: var(--transition); }
+.feature-card:nth-child(2) .feature-icon { background: rgba(212,181,149,0.2); color: var(--c-wood-dark); }
+.feature-card:nth-child(3) .feature-icon { background: rgba(239,167,107,0.2); color: var(--c-warning); }
+.feature-card h3 { font-size: 1.4rem; margin-bottom: 16px; color: var(--text-main); }
+.feature-card p { color: var(--text-muted); line-height: 1.7; }
+
+/* ==========================================================================
+   7. Content Blocks (图文混排 & 图片懒加载)
+   ========================================================================== */
+.content-block { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; margin-bottom: 120px; }
+.content-block:last-child { margin-bottom: 0; }
+.content-block.reverse { direction: rtl; }
+.content-block.reverse .content-text { direction: ltr; }
+
+.img-wrapper { position: relative; border-radius: var(--radius-lg); overflow: hidden; aspect-ratio: 4/3; box-shadow: var(--shadow-soft); background: var(--c-avocado-light); }
+.img-wrapper img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.05); transition: opacity 0.8s, transform 0.8s; }
+.img-wrapper img.loaded { opacity: 1; transform: scale(1); }
+/* 占位符现在只有底色和图标，去掉了可能闪烁的随机图片 */
+.img-placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 1; color: var(--c-avocado); transition: opacity 0.5s; }
+
+.content-text h3 { font-size: 2.2rem; margin-bottom: 24px; color: var(--text-main); }
+.content-text p { color: var(--text-muted); margin-bottom: 24px; font-size: 1.1rem; line-height: 1.8; }
+.check-list { margin-top: 32px; }
+.check-list li { position: relative; padding-left: 36px; margin-bottom: 16px; font-size: 1.05rem; color: var(--text-main); font-weight: 500; }
+.check-list li::before { content: '✓'; position: absolute; left: 0; top: 0; width: 24px; height: 24px; background: var(--c-avocado); color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; }
+
+/* ==========================================================================
+   8. Stats Banner (动态减碳数据统计)
+   ========================================================================== */
+.stats-section { background: linear-gradient(135deg, var(--c-avocado-light) 0%, rgba(212,181,149,0.2) 100%); border-radius: var(--radius-lg); padding: 80px 40px; margin: 0 5%; }
+.stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; text-align: center; }
+.stat-num { font-size: 4rem; font-weight: 800; color: var(--c-avocado-hover); margin-bottom: 12px; line-height: 1; font-family: 'Helvetica Neue', sans-serif; }
+.stat-label { font-size: 1.05rem; color: var(--text-main); font-weight: 500; }
+
+/* ==========================================================================
+   9. Footer (页脚)
+   ========================================================================== */
+.footer { background: var(--c-wood); color: var(--c-cream); padding: 80px 0 40px; margin-top: 100px; }
+.footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 60px; margin-bottom: 60px; }
+.footer-brand h2 { font-size: 1.8rem; margin-bottom: 20px; display: flex; align-items: center; gap: 10px;}
+.footer-brand p { opacity: 0.8; max-width: 300px; line-height: 1.8; }
+.footer-links h4 { font-size: 1.2rem; margin-bottom: 24px; }
+.footer-links ul li { margin-bottom: 12px; }
+.footer-links a { opacity: 0.8; transition: var(--transition); }
+.footer-links a:hover { opacity: 1; padding-left: 5px; }
+.footer-bottom { border-top: 1px solid rgba(255,255,255,0.2); padding-top: 32px; display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; opacity: 0.8; }
+.back-top { width: 48px; height: 48px; border-radius: 50%; background: var(--c-cream); color: var(--c-wood-dark); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: var(--transition); border: none; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+.back-top:hover { transform: translateY(-5px); background: var(--text-light); }
+
+/* ==========================================================================
+   10. Animations & Responsive (动画与响应式)
+   ========================================================================== */
+.reveal { opacity: 0; transform: translateY(40px); transition: opacity 0.8s ease, transform 0.8s ease; }
+.reveal.visible { opacity: 1; transform: translateY(0); }
+
+@media (max-width: 1024px) {
+  .features-grid { grid-template-columns: repeat(2, 1fr); }
+  .content-block { gap: 40px; }
+  .stats-section { margin: 0; border-radius: 0; }
+}
+@media (max-width: 768px) {
+  .navbar { padding: 0 24px; }
+  .nav-links {
+    position: absolute; top: 76px; left: 0; width: 100%;
+    background: var(--bg-glass); backdrop-filter: blur(16px);
+    flex-direction: column; gap: 0; box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+    clip-path: polygon(0 0, 100% 0, 100% 0, 0 0); transition: clip-path 0.4s ease;
+  }
+  .nav-links.open { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+  .nav-links a { display: block; padding: 24px; border-top: 1px solid rgba(0,0,0,0.05); text-align: center; }
+  .hamburger { display: flex; }
+  
+  .hero-title { font-size: 2.5rem; }
+  .features-grid { grid-template-columns: 1fr; }
+  .content-block, .content-block.reverse { grid-template-columns: 1fr; direction: ltr; }
+  .img-wrapper { order: -1; }
+  .stats-grid { grid-template-columns: 1fr; gap: 60px; }
+  .footer-grid { grid-template-columns: 1fr; gap: 40px; }
+  .ai-panel { width: 90%; justify-content: space-between; }
+  .custom-input-panel { flex-direction: column; padding: 20px; border-radius: 20px; }
+  .custom-input-panel input { width: 100%; text-align: center; margin-bottom: 10px; }
+  .custom-input-panel .btn-add { width: 100%; }
+  .canvas-hint { top: 15px; font-size: 0.85rem; padding: 8px 16px; }
+}
+</style>
+</head>
+<body>
+
+<nav class="navbar" id="navbar">
+  <div class="nav-brand">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>鲜刻时光
+  </div>
+  <button class="hamburger" id="hamburger" aria-label="Menu"><span></span><span></span><span></span></button>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="#canvas-section">我的冰箱</a></li>
+    <li><a href="#features">智能管家</a></li>
+    <li><a href="#lifestyle">减碳生活</a></li>
+  </ul>
+</nav>
+
+<header class="hero">
+  <div class="hero-bg"></div><div class="hero-overlay"></div>
+  <div class="hero-content reveal visible">
+    <div class="hero-kicker">Fresh Keeper 智能冰箱管家</div>
+    <h1 class="hero-title">让每一种食材，<br><span>都不被辜负</span></h1>
+    <p class="hero-desc">告别冰箱黑洞。实时追踪食材保鲜期，AI 智能推荐创意食谱，让烹饪变得简单治愈，同时减少食物浪费，开启低碳轻生活。</p>
+    <div class="hero-actions">
+      <a href="#canvas-section" class="btn btn-primary">整理我的冰箱</a>
+      <a href="#features" class="btn btn-secondary">获取今日灵感</a>
+    </div>
+  </div>
+</header>
+
+<section class="section container" id="canvas-section">
+  <div class="text-center reveal">
+    <h2 class="section-title">食材保鲜气泡池</h2>
+    <p class="section-subtitle">动态色彩反映食材新鲜度。自由碰撞、拖拽点选，唤醒 AI 灵感食谱！</p>
+    
+    <div class="custom-input-panel">
+      <span>🛒</span>
+      <input type="text" id="newIngredientInput" placeholder="输入刚买的食材 (如: 大虾、芒果)" maxlength="8" />
+      <button class="btn-add" id="btnAddIngredient">放入冰箱</button>
+    </div>
+  </div>
+  
+  <div class="canvas-wrapper reveal">
+    <canvas id="fridgeCanvas"></canvas>
+    
+    <div class="canvas-hint">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      点击气泡选中食材
+    </div>
+
+    <div class="ai-panel" id="aiPanel">
+      <div class="ai-selected-text" id="aiSelectedText">已选 0 个食材</div>
+      <button class="btn btn-primary" id="btnGenerateRecipe" style="padding: 10px 24px; font-size: 0.95rem;">
+        ✨ AI 生成食谱
+      </button>
+    </div>
+    
+    <div class="recipe-modal" id="recipeModal">
+      <div class="recipe-card">
+        <div class="loader" id="aiLoader"></div>
+        <div class="recipe-icon" id="recipeIcon">👩‍🍳</div>
+        <h3 class="recipe-title" id="recipeTitle">正在构思美味...</h3>
+        <div class="recipe-content" id="recipeContent"></div>
+        <button class="btn btn-primary" id="closeRecipe" style="width: 100%; justify-content: center; display: none;">收下食谱</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section container" id="features">
+  <div class="text-center reveal"><h2 class="section-title">您的贴心厨房管家</h2><p class="section-subtitle">化繁为简，我们用科技将杂乱的储鲜过程变成充满乐趣的日常仪式感。</p></div>
+  <div class="features-grid">
+    <div class="feature-card reveal"><div class="feature-icon">🔍</div><h3>扫码一键入库</h3><p>抛弃繁琐的手动输入，只需对准购物小票或商品条码轻轻一扫，食材种类与建议保鲜期自动同步至您的专属数字冰箱。</p></div>
+    <div class="feature-card reveal" style="transition-delay: 0.1s"><div class="feature-icon">⏱️</div><h3>效期色彩预警</h3><p>食材卡片颜色随时间从翠绿渐变至暖橙。视觉化呈现新鲜度，在最佳赏味期内提醒您享用，让每一口都健康安全。</p></div>
+    <div class="feature-card reveal" style="transition-delay: 0.2s"><div class="feature-icon">🤖</div><h3>AI 残羹拯救计划</h3><p>只需点选零星的剩余食材，大语言模型将为您生成专属创意菜谱组合，将“边角料”化作餐桌上的惊喜美味。</p></div>
+  </div>
+</section>
+
+<section class="section container" id="lifestyle">
+  
+  <div class="content-block reveal">
+    <div class="img-wrapper" data-src="https://images.unsplash.com/photo-1519996529931-28324d5a630e?q=80&w=800&auto=format&fit=crop">
+      <div class="img-placeholder"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>
+    </div>
+    <div class="content-text">
+      <h3>告别冰箱黑洞，重塑厨房秩序</h3>
+      <p>曾经，那些被遗忘在冷藏室深处的蔬菜和水果，是现代人忙碌生活里无声的浪费。现在，通过清晰的数字归档，让杂乱无序的储物空间焕然一新。</p>
+      <ul class="check-list">
+        <li>库存清单一目了然，精确到每颗鸡蛋</li>
+        <li>科学分类存放指导，有效延长食材锁鲜期</li>
+        <li>释放物理空间，更释放下厨时的心理压力</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="content-block reverse reveal">
+    <div class="img-wrapper" data-src="https://images.unsplash.com/photo-1542838132-92c53300491e?q=80&w=800&auto=format&fit=crop">
+      <div class="img-placeholder"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>
+    </div>
+    <div class="content-text">
+      <h3>告别盲目采购，生成智能清单</h3>
+      <p>每次去超市总是凭感觉扫货？买回来才发现家里还有剩的。系统会根据你的冰箱余量和消耗习惯，自动生成补货清单，让每一次采购都精准高效。</p>
+      <ul class="check-list">
+        <li>自动识别缺货食材，一键生成超市购物单</li>
+        <li>避免重复购买，守住你的钱包与新鲜度</li>
+        <li>支持家庭成员账号互联，同步采购进度</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="content-block reveal">
+    <div class="img-wrapper" data-src="https://images.unsplash.com/photo-1466637574441-749b8f19452f?q=80&w=800&auto=format&fit=crop">
+      <div class="img-placeholder"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>
+    </div>
+    <div class="content-text">
+      <h3>微小的行动，治愈地球的温度</h3>
+      <p>每一份被拯救的食材，每一餐光盘的美味，都是我们对地球的温柔以待。在鲜刻时光，您的每一次烹饪记录，都在转化为真实的环保力量。</p>
+      <ul class="check-list">
+        <li>可视化展示：精确量化你的食物浪费减少量</li>
+        <li>社区打卡互动：获取专属低碳成就与植物勋章</li>
+        <li>让健康环保成为一种自然而然的生活方式</li>
+      </ul>
+    </div>
+  </div>
+
+</section>
+
+<section class="section" style="padding-top:0;">
+  <div class="stats-section reveal">
+    <div class="stats-grid">
+      <div>
+        <div class="stat-num" data-target="128.5">0</div>
+        <div class="stat-label">已拯救临期食材 (kg)</div>
+      </div>
+      <div>
+        <div class="stat-num" data-target="365">0</div>
+        <div class="stat-label">解锁创意食谱 (道)</div>
+      </div>
+      <div>
+        <div class="stat-num" data-target="2560">0</div>
+        <div class="stat-label">累计减少碳排放 (g)</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <h2>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          鲜刻时光
+        </h2>
+        <p>用心管理每一份新鲜，用爱烹饪每一餐美味。打造属于现代人的智能且治愈的厨房生活新方式。</p>
+      </div>
+      <div class="footer-links">
+        <h4>关于功能</h4>
+        <ul>
+          <li><a href="#">智能扫码录入</a></li>
+          <li><a href="#">效期追踪管理</a></li>
+          <li><a href="#">AI 灵感菜谱</a></li>
+        </ul>
+      </div>
+      <div class="footer-links">
+        <h4>项目支持</h4>
+        <ul>
+          <li><a href="#">使用指南</a></li>
+          <li><a href="#">营养学百科</a></li>
+          <li><a href="#">低碳生活社区</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div>&copy; 2026 Fresh Keeper 鲜刻时光. 保留所有权利.</div>
+      <button class="back-top" id="backTop" aria-label="返回顶部">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"/></svg>
+      </button>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ==========================================================================
+//   UI Interactivity
+// ==========================================================================
+const navbar = document.getElementById('navbar');
+const hamburger = document.getElementById('hamburger');
+const navLinks = document.getElementById('navLinks');
+const backTop = document.getElementById('backTop');
+
+window.addEventListener('scroll', () => {
+  if (window.scrollY > 50) navbar.classList.add('scrolled');
+  else navbar.classList.remove('scrolled');
+});
+hamburger.addEventListener('click', () => navLinks.classList.toggle('open'));
+navLinks.querySelectorAll('a').forEach(l => l.addEventListener('click', () => navLinks.classList.remove('open')));
+backTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+const revealObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) { entry.target.classList.add('visible'); revealObserver.unobserve(entry.target); }
+  });
+}, { threshold: 0.15 });
+document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+// ==========================================================================
+//   Image Lazy Loading & 防崩溃兜底机制 (去掉了坑人的随机图)
+// ==========================================================================
+const imgObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const wrapper = entry.target;
+      const src = wrapper.getAttribute('data-src');
+      if (src) {
+        const img = new Image();
+        img.onload = () => {
+          wrapper.appendChild(img);
+          setTimeout(() => {
+            img.classList.add('loaded');
+            const placeholder = wrapper.querySelector('.img-placeholder');
+            if (placeholder) placeholder.style.opacity = '0';
+          }, 50);
+        };
+        // 彻底移除了导致老爷爷出现的随机兜底。
+        // 如果网络卡顿导致图片加载失败，它会乖乖保留绿色的占位符，不破坏排版。
+        img.onerror = () => { 
+           console.log("图片加载超时，保持占位符显示"); 
+        };
+        img.src = src;
+      }
+      imgObserver.unobserve(wrapper);
+    }
+  });
+}, { rootMargin: '200px' });
+document.querySelectorAll('.img-wrapper').forEach(el => imgObserver.observe(el));
+
+// ==========================================================================
+//   Number Counter (跳动的数字统计)
+// ==========================================================================
+const statObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const el = entry.target.querySelector('.stat-num');
+      if (!el) return;
+      const target = parseFloat(el.getAttribute('data-target'));
+      const duration = 2500;
+      let start = null;
+      
+      const step = (timestamp) => {
+        if (!start) start = timestamp;
+        const progress = Math.min((timestamp - start) / duration, 1);
+        const ease = 1 - Math.pow(1 - progress, 4);
+        const current = ease * target;
+        
+        if (progress < 1) {
+          el.innerText = target % 1 === 0 ? Math.floor(current) : current.toFixed(1);
+          window.requestAnimationFrame(step);
+        } else {
+          el.innerText = target; 
+        }
+      };
+      window.requestAnimationFrame(step);
+      statObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.1 }); 
+document.querySelectorAll('.stats-grid > div').forEach(el => statObserver.observe(el));
+
+// ==========================================================================
+//   AI LLM API Integration (DeepSeek)
+// ==========================================================================
+// 替换为你的真实 API Key (发布前记得保管好)
+const AI_API_KEY = 'sk-038e48563c1541b2b4355cba1c164a2b'; 
+const AI_API_URL = 'https://api.deepseek.com/chat/completions'; 
+
+async function generateAIRecipe(ingredientsArray) {
+  const ingredientsStr = ingredientsArray.join('、');
+  const prompt = `我现在的冰箱里有这些食材：${ingredientsStr}。请帮我推荐一道家常菜。
+返回格式要求：
+【菜名】（结合食材起个好听的名字）
+【做法】（简单分为3步左右）
+【寄语】（一句治愈系的结尾鼓励）
+总字数尽量控制在 150 字以内。`;
+
+  try {
+    const response = await fetch(AI_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${AI_API_KEY}` },
+      body: JSON.stringify({
+        model: "deepseek-chat",
+        messages: [{ role: "user", content: prompt }],
+        temperature: 0.7
+      })
+    });
+    if (!response.ok) throw new Error('API Request Failed');
+    const data = await response.json();
+    return data.choices[0].message.content;
+  } catch (error) {
+    console.error("AI Error:", error);
+    return "抱歉，AI 厨师目前正在打盹 💤 \n\n请检查 API_KEY 和网络连接，或者稍后再试。";
+  }
+}
+
+// ==========================================================================
+//   Canvas 2D Physics Engine (气泡池：弹性碰撞 + 动态添加)
+// ==========================================================================
+const canvas = document.getElementById('fridgeCanvas');
+const ctx = canvas.getContext('2d');
+const wrapper = document.querySelector('.canvas-wrapper');
+
+let cw, ch;
+let bubbles = [];
+let isDragging = false;
+let draggedBubble = null;
+let mouse = { x: 0, y: 0 };
+let downMouse = { x: 0, y: 0 };
+let downTime = 0;
+let animationId;
+
+// 面板 DOM
+const aiPanel = document.getElementById('aiPanel');
+const aiSelectedText = document.getElementById('aiSelectedText');
+const btnGenerateRecipe = document.getElementById('btnGenerateRecipe');
+const recipeModal = document.getElementById('recipeModal');
+const closeRecipeBtn = document.getElementById('closeRecipe');
+const aiLoader = document.getElementById('aiLoader');
+const recipeIcon = document.getElementById('recipeIcon');
+const recipeTitle = document.getElementById('recipeTitle');
+const recipeContent = document.getElementById('recipeContent');
+
+const newIngredientInput = document.getElementById('newIngredientInput');
+const btnAddIngredient = document.getElementById('btnAddIngredient');
+
+closeRecipeBtn.addEventListener('click', () => { recipeModal.classList.remove('active'); });
+
+function initCanvas() {
+  cw = wrapper.clientWidth;
+  ch = wrapper.clientHeight;
+  canvas.width = cw;
+  canvas.height = ch;
+}
+
+function getFreshnessColor(freshness) {
+  const hue = 30 + (freshness / 100) * 60; 
+  const saturation = 80 - (freshness / 100) * 40;
+  const lightness = 60 - (freshness / 100) * 10;
+  return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
+}
+
+class Bubble {
+  constructor(id, emoji, name, freshness, r, startX, startY) {
+    this.id = id;
+    this.emoji = emoji;
+    this.name = name;
+    this.freshness = freshness;
+    this.r = r;
+    this.mass = r;
+    this.selected = false;
+    
+    this.x = startX;
+    this.y = startY;
+    this.vx = (Math.random() - 0.5) * 1.5;
+    this.vy = (Math.random() - 0.5) * 1.5;
+    this.color = getFreshnessColor(freshness);
+  }
+
+  draw() {
+    ctx.save();
+    if (this.selected) {
+      ctx.beginPath(); ctx.arc(this.x, this.y, this.r + 6, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(139, 168, 112, 0.3)'; ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+    ctx.fillStyle = '#FFFFFF'; ctx.shadowColor = this.color; ctx.shadowBlur = 15;
+    ctx.shadowOffsetY = 5; ctx.fill();
+    
+    ctx.lineWidth = this.selected ? 5 : 3;
+    ctx.strokeStyle = this.selected ? '#8BA870' : this.color; ctx.stroke();
+
+    ctx.font = `${this.r * 0.8}px Arial`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(this.emoji, this.x, this.y - 5);
+    
+    ctx.font = `600 ${this.r * 0.25}px 'PingFang SC'`; ctx.fillStyle = '#4A4A4A';
+    ctx.fillText(this.name, this.x, this.y + this.r * 0.45);
+    
+    if (this.selected) {
+      ctx.beginPath(); ctx.arc(this.x + this.r * 0.6, this.y - this.r * 0.6, 12, 0, Math.PI * 2);
+      ctx.fillStyle = '#8BA870'; ctx.fill();
+      ctx.fillStyle = '#FFF'; ctx.font = `14px Arial`; ctx.fillText('✓', this.x + this.r * 0.6, this.y - this.r * 0.5);
+    }
+    ctx.restore();
+  }
+
+  update() {
+    if (this === draggedBubble) return;
+    this.x += this.vx; this.y += this.vy;
+    
+    if (this.x - this.r < 0) { this.x = this.r; this.vx *= -1; }
+    if (this.x + this.r > cw) { this.x = cw - this.r; this.vx *= -1; }
+    if (this.y - this.r < 0) { this.y = this.r; this.vy *= -1; }
+    if (this.y + this.r > ch) { this.y = ch - this.r; this.vy *= -1; }
+  }
+}
+
+// 初始化时均匀分布坐标，防止互相重叠导致物理爆炸
+function spawnBubbles() {
+  const margin = cw / 6;
+  const midY = ch / 2;
+  bubbles = [
+    new Bubble('tomato', '🍅', '番茄', 20, 45, margin * 1, midY + 20),
+    new Bubble('egg', '🥚', '鸡蛋', 80, 40, margin * 2, midY - 20),
+    new Bubble('broccoli', '🥦', '西兰花', 95, 50, margin * 3, midY + 10),
+    new Bubble('beef', '🥩', '牛肉', 40, 48, margin * 4, midY - 10),
+    new Bubble('carrot', '🥕', '胡萝卜', 60, 42, margin * 5, midY + 30)
+  ];
+}
+
+// 新增食材录入功能
+const genericEmojis = ['🥬','🍄','🐟','🍗','🍤','🥔','🍆','🧅','🍜'];
+btnAddIngredient.addEventListener('click', () => {
+  const val = newIngredientInput.value.trim();
+  if (val) {
+    const randomEmoji = genericEmojis[Math.floor(Math.random() * genericEmojis.length)];
+    const r = 40 + Math.random() * 10;
+    const b = new Bubble('custom-'+Date.now(), randomEmoji, val, 100, r, cw/2, r + 20);
+    bubbles.push(b);
+    newIngredientInput.value = '';
+  }
+});
+newIngredientInput.addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') btnAddIngredient.click();
+});
+
+// 1D 动量交换：弹性物理碰撞
+function resolveCollisions() {
+  for (let i = 0; i < bubbles.length; i++) {
+    for (let j = i + 1; j < bubbles.length; j++) {
+      let b1 = bubbles[i], b2 = bubbles[j];
+      let dx = b2.x - b1.x, dy = b2.y - b1.y;
+      let dist = Math.sqrt(dx * dx + dy * dy);
+      let minDist = b1.r + b2.r;
+
+      if (dist < minDist) {
+        let nx = dx / dist;
+        let ny = dy / dist;
+        let p = 2 * (b1.vx * nx + b1.vy * ny - b2.vx * nx - b2.vy * ny) / (b1.mass + b2.mass);
+        
+        if (draggedBubble === b1) {
+          b2.vx += p * b1.mass * nx; b2.vy += p * b1.mass * ny;
+        } else if (draggedBubble === b2) {
+          b1.vx -= p * b2.mass * nx; b1.vy -= p * b2.mass * ny;
+        } else {
+          b1.vx -= p * b2.mass * nx; b1.vy -= p * b2.mass * ny;
+          b2.vx += p * b1.mass * nx; b2.vy += p * b1.mass * ny;
+        }
+        
+        let overlap = minDist - dist;
+        if (draggedBubble !== b1 && draggedBubble !== b2) {
+          b1.x -= nx * overlap / 2; b1.y -= ny * overlap / 2;
+          b2.x += nx * overlap / 2; b2.y += ny * overlap / 2;
+        } else if (draggedBubble === b1) {
+          b2.x += nx * overlap; b2.y += ny * overlap;
+        } else if (draggedBubble === b2) {
+          b1.x -= nx * overlap; b1.y -= ny * overlap;
+        }
+      }
+    }
+  }
+}
+
+// 底部面板同步
+function updateAIPanel() {
+  const selectedCount = bubbles.filter(b => b.selected).length;
+  if (selectedCount > 0) {
+    aiPanel.classList.add('active');
+    aiSelectedText.innerText = `已选 ${selectedCount} 个食材`;
+  } else {
+    aiPanel.classList.remove('active');
+  }
+}
+
+// 召唤 AI 厨师
+btnGenerateRecipe.addEventListener('click', async () => {
+  const selectedBubbles = bubbles.filter(b => b.selected);
+  if (selectedBubbles.length === 0) return;
+  const ingredientNames = selectedBubbles.map(b => b.name);
+  
+  recipeModal.classList.add('active');
+  aiLoader.style.display = 'block';
+  recipeIcon.style.display = 'none';
+  closeRecipeBtn.style.display = 'none';
+  recipeTitle.innerText = "AI 厨师正在构思美味...";
+  recipeTitle.style.color = "var(--text-main)";
+  recipeContent.innerText = "";
+
+  const aiResult = await generateAIRecipe(ingredientNames);
+  
+  aiLoader.style.display = 'none';
+  recipeIcon.style.display = 'block';
+  closeRecipeBtn.style.display = 'flex';
+  recipeTitle.innerText = "灵感迸发！";
+  recipeTitle.style.color = "var(--c-avocado)";
+  recipeContent.innerText = aiResult;
+});
+
+// 鼠标与触摸交互
+function getPointerPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return { x: clientX - rect.left, y: clientY - rect.top };
+}
+
+function handlePointerDown(e) {
+  if (e.target === canvas) e.preventDefault();
+  const pos = getPointerPos(e);
+  mouse.x = pos.x; mouse.y = pos.y;
+  downMouse.x = pos.x; downMouse.y = pos.y;
+  downTime = Date.now();
+
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    let b = bubbles[i];
+    let dist = Math.hypot(mouse.x - b.x, mouse.y - b.y);
+    if (dist < b.r) {
+      draggedBubble = b;
+      isDragging = true;
+      bubbles.splice(i, 1); bubbles.push(b);
+      break;
+    }
+  }
+}
+
+function handlePointerMove(e) {
+  if (!isDragging || !draggedBubble) return;
+  if (e.target === canvas) e.preventDefault();
+  const pos = getPointerPos(e);
+  mouse.x = pos.x; mouse.y = pos.y;
+  draggedBubble.x = mouse.x; draggedBubble.y = mouse.y;
+}
+
+function handlePointerUp(e) {
+  if (draggedBubble) {
+    const upTime = Date.now();
+    const moveDist = Math.hypot(mouse.x - downMouse.x, mouse.y - downMouse.y);
+    
+    if (moveDist < 10 && upTime - downTime < 300) {
+      draggedBubble.selected = !draggedBubble.selected;
+      updateAIPanel();
+    } else {
+      draggedBubble.vx = (mouse.x - downMouse.x) * 0.1;
+      draggedBubble.vy = (mouse.y - downMouse.y) * 0.1;
+      draggedBubble.vx = Math.max(-10, Math.min(10, draggedBubble.vx));
+      draggedBubble.vy = Math.max(-10, Math.min(10, draggedBubble.vy));
+    }
+  }
+  isDragging = false;
+  draggedBubble = null;
+}
+
+canvas.addEventListener('mousedown', handlePointerDown);
+window.addEventListener('mousemove', handlePointerMove);
+window.addEventListener('mouseup', handlePointerUp);
+
+canvas.addEventListener('touchstart', handlePointerDown, { passive: false });
+window.addEventListener('touchmove', handlePointerMove, { passive: false });
+window.addEventListener('touchend', handlePointerUp);
+
+function animate() {
+  ctx.clearRect(0, 0, cw, ch);
+  resolveCollisions();
+  bubbles.forEach(b => { b.update(); b.draw(); });
+  animationId = requestAnimationFrame(animate);
+}
+
+// 延迟启动，避免宽高未计算完毕
+window.addEventListener('resize', () => { initCanvas(); spawnBubbles(); });
+setTimeout(() => {
+  initCanvas();
+  spawnBubbles();
+  animate();
+}, 100);
+
+</script>
+</body>
+</html>
